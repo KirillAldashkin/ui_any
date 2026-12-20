@@ -1,0 +1,12 @@
+[package]
+name = "ui_any"
+version = "0.1.0"
+edition = "2024"
+authors = ["KirillAldashkin"]
+description = "Any byte-size integers, based on `zerocopy` crate."
+repository = "https://github.com/KirillAldashkin/ui_any"
+license = "MIT OR Apache-2.0"
+categories = ["no-std::no-alloc", "encoding"]
+
+[dependencies]
+zerocopy = { version = "0.8.66", features = ["derive"] }
