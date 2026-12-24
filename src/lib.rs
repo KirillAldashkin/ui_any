@@ -17,8 +17,8 @@ pub mod little_endian;
 pub mod native_endian;
 pub mod network_endian;
 
-/// Integer type of non-standard size.
-pub trait NonStandardInteger:
+/// Integer type of possibly non-standard size.
+pub trait ByteInteger:
     Sized
     + Clone
     + Copy
@@ -70,7 +70,7 @@ pub trait NonStandardInteger:
     type Primitive: Sized
         + Clone
         + Copy
-        + TryInto<Self, Error = Overflow>
+        + TryInto<Self>
         + Send
         + Sync
         + Add<Output = Self::Primitive>
@@ -101,6 +101,9 @@ pub trait NonStandardInteger:
         + KnownLayout
         + Immutable;
 }
+
+/// Unsigned integer type of possibly non-standard size.
+pub trait ByteIntegerUnsigned: ByteInteger {}
 
 /// Error marker for failed type convertsions.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, PartialOrd, Ord, Hash)]

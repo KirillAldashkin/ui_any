@@ -10,7 +10,7 @@ use core::{
 pub use zerocopy::byteorder::*;
 use zerocopy::{FromBytes, Immutable, IntoBytes, KnownLayout, Unaligned};
 
-use crate::{NonStandardInteger, Overflow};
+use crate::{ByteInteger, ByteIntegerUnsigned, Overflow};
 
 macro_rules! define_unsigned {
     ($doc:literal; $name:ident; $byte_size:literal; $upper_primitive:ty; $($from:ident)*; $($prim_less:ident)*; $($prim_more:ident)*) => {
@@ -30,8 +30,10 @@ macro_rules! define_unsigned {
         )]
         pub struct $name<O: ByteOrder>([u8; $byte_size], PhantomData<O>);
 
+        // TODO remove these impls once `ByteOrder` implenents them
         unsafe impl<O: ByteOrder> Send for $name<O> {}
         unsafe impl<O: ByteOrder> Sync for $name<O> {}
+        impl<O: ByteOrder> Unpin for $name<O> {}
 
         impl<O: ByteOrder> $name<O> {
             /// Constructs a new value from bytes which are already in `O` byte order.
@@ -476,7 +478,7 @@ macro_rules! define_unsigned {
             }
         }
 
-        impl<O: ByteOrder> NonStandardInteger for $name<O> {
+        impl<O: ByteOrder> ByteInteger for $name<O> {
             const BYTES: usize = $byte_size;
 
             const ZERO: Self = Self([0; $byte_size], PhantomData);
@@ -487,6 +489,8 @@ macro_rules! define_unsigned {
 
             type Primitive = $upper_primitive;
         }
+
+        impl<O: ByteOrder> ByteIntegerUnsigned for $name<O> {}
 
         $(
             impl<O1: ByteOrder, O2: ByteOrder> From<$from<O1>> for $name<O2> {
@@ -545,14 +549,33 @@ macro_rules! define_unsigned {
     };
 }
 
-// U16
+macro_rules! update_unsigned {
+    ($name:ident; $primitive:ident) => {
+        impl<O: ByteOrder + Sync + Send> ByteInteger for $name<O> {
+            const BYTES: usize = size_of::<Self>();
+
+            const ZERO: Self = Self::ZERO;
+
+            const MIN_VALUE: Self = Self::ZERO;
+
+            const MAX_VALUE: Self = Self::MAX_VALUE;
+
+            type Primitive = $primitive;
+        }
+
+        // TODO remove these bounds once `ByteOrder` implenents them
+        impl<O: ByteOrder + Sync + Send> ByteIntegerUnsigned for $name<O> {}
+    }
+}
+
+update_unsigned!(U16; u16);
 define_unsigned!(
     "A 24-bit unsigned integer stored in a given byte order."; U24; 3; u32;
     U16;
     u8 u16;
     u32 u64 u128
 );
-// U32
+update_unsigned!(U32; u32);
 define_unsigned!(
     "A 40-bit unsigned integer stored in a given byte order."; U40; 5; u64;
     U16 U24 U32;
@@ -571,7 +594,7 @@ define_unsigned!(
     u8 u16 u32;
     u64 u128
 );
-// U64
+update_unsigned!(U64; u64);
 define_unsigned!(
     "A 72-bit unsigned integer stored in a given byte order."; U72; 9; u128;
     U16 U24 U32 U40 U48 U56 U64;
@@ -614,4 +637,4 @@ define_unsigned!(
     u8 u16 u32 u64;
     u128
 );
-// U128
+update_unsigned!(U128; u128);
