@@ -1,6 +1,6 @@
 [package]
 name = "ui_any"
-version = "0.1.0"
+version = "0.2.0"
 edition = "2024"
 authors = ["KirillAldashkin"]
 description = "Any byte-size integers, based on `zerocopy` crate."
